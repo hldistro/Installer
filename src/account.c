@@ -137,7 +137,7 @@ void account_prepare(AccountField *field, bool secret)
 AccountValidation account_validate(const Account *account)
 {
     const char *username = account->fields[ACCOUNT_USERNAME].text;
-    if (!username[0]) return ACCOUNT_INCOMPLETE;
+    if (!username[0] || !account->fields[ACCOUNT_PASSWORD].text[0]) return ACCOUNT_INCOMPLETE;
     if (!(*username >= 'a' && *username <= 'z') || SDL_strlen(username) > 31) return ACCOUNT_BAD_USERNAME;
     for (const char *p = username; *p; ++p) {
         if (!((*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '_' || *p == '-'))

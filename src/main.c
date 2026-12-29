@@ -13,7 +13,7 @@ typedef struct {
     float mouse_y;
     bool transitioning;
     Uint64 transition_start;
-    Uint64 install_start;
+    InstallBackend backend;
     InstallerPage transition_from;
     float primary_hover;
     float secondary_hover;
@@ -49,11 +49,13 @@ static bool activate(Installer *installer, InstallerAction action)
         return true;
     }
     if (action == INSTALLER_DISK_ONE || action == INSTALLER_DISK_TWO) {
+        if ((int)(action - INSTALLER_DISK_ONE) >= installer->selections.disk_count) return true;
         installer->selections.disk = action - INSTALLER_DISK_ONE;
         installer->focused = action;
         return true;
     }
     if (action == INSTALLER_METHOD_ERASE || action == INSTALLER_METHOD_MANUAL) {
+        if (action == INSTALLER_METHOD_MANUAL) return true;
         installer->selections.disk_method = action - INSTALLER_METHOD_ERASE;
         installer->focused = action;
         return true;
@@ -102,7 +104,7 @@ static bool activate(Installer *installer, InstallerAction action)
         return true;
     }
     if (installer->page == INSTALLER_PROGRESS) {
-        return action != INSTALLER_PRIMARY || installer->selections.install_progress < 1.0f;
+        return action != INSTALLER_PRIMARY || installer->selections.install_state == 0;
     }
     if (action == INSTALLER_SECONDARY && installer->page == INSTALLER_WELCOME) {
         return false;
@@ -112,7 +114,13 @@ static bool activate(Installer *installer, InstallerAction action)
     installer->page = action == INSTALLER_PRIMARY ? installer->page + 1 : installer->page - 1;
     installer->transition_start = SDL_GetTicks();
     if (installer->page == INSTALLER_PROGRESS) {
-        installer->install_start = installer->transition_start + 650;
+        InstallerSelections *s = &installer->selections;
+        if (!backend_start(&installer->backend, s->disks[s->disk].path,
+                           s->account.fields[ACCOUNT_USERNAME].text, s->account.fields[ACCOUNT_PASSWORD].text)) {
+            s->install_state = -1;
+            SDL_strlcpy(s->install_message, "Could not start installation process.", sizeof(s->install_message));
+        }
+        SDL_zero(s->account.fields[ACCOUNT_PASSWORD]);
         installer->selections.install_progress = 0;
         SDL_strlcpy(installer->selections.install_percent, "0%", sizeof(installer->selections.install_percent));
     }
@@ -138,7 +146,7 @@ static bool handle_event(Installer *installer, const SDL_Event *event)
     switch (event->type) {
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-        return false;
+        return installer->page == INSTALLER_PROGRESS && installer->selections.install_state == 0;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         installer->mouse_x = -1;
         installer->mouse_y = -1;
@@ -384,6 +392,7 @@ static void installer_cleanup(Installer *installer)
 static bool run_installer(InstallerRenderer *renderer)
 {
     Installer installer = {.focused = INSTALLER_PRIMARY, .mouse_x = -1, .mouse_y = -1};
+    installer.selections.disk_count = backend_disks(installer.selections.disks);
     installer.selections.disk = -1;
     installer.selections.disk_method = -1;
     SDL_strlcpy(installer.selections.install_percent, "0%", sizeof(installer.selections.install_percent));
@@ -397,12 +406,16 @@ static bool run_installer(InstallerRenderer *renderer)
     Uint64 last_frame = SDL_GetTicks();
     do {
         Uint64 now = SDL_GetTicks();
-        if (installer.page == INSTALLER_PROGRESS) {
-            Uint64 elapsed = now > installer.install_start ? now - installer.install_start : 0;
-            installer.selections.install_progress = SDL_min(elapsed / 300000.0f, 1.0f);
+        if (installer.page == INSTALLER_PROGRESS && installer.selections.install_state == 0 && installer.backend.pid) {
+            int percent = (int)(installer.selections.install_progress * 100);
+            int state = backend_poll(&installer.backend, &percent, installer.selections.install_message,
+                                     sizeof(installer.selections.install_message));
+            installer.selections.install_state = state;
+            installer.selections.install_progress = state == 1 ? 1.0f : SDL_min(percent, 99) / 100.0f;
             SDL_snprintf(installer.selections.install_percent, sizeof(installer.selections.install_percent),
-                         "%d%%", (int)(installer.selections.install_progress * 100));
+                         "%d%%", state == 1 ? 100 : percent);
         }
+
         float delta = SDL_min((now - last_frame) / 1000.0f, 0.1f);
         last_frame = now;
         float progress = installer.transitioning ? SDL_min((now - installer.transition_start) / 650.0f, 1.0f) : 1.0f;

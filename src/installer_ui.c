@@ -270,79 +270,16 @@ static void keyboard_preview(const InstallerSelections *selections, InstallerAct
     }
 }
 
-static void network_status(Clay_String name, Clay_String status)
-{
-    CLAY_AUTO_ID({.layout = {.layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 2}}) {
-        CLAY_TEXT(name, {.fontId = INSTALLER_BODY_FONT, .fontSize = INSTALLER_BODY_SIZE,
-                         .textColor = {25, 25, 28, 255}});
-        CLAY_TEXT(status, {.fontId = INSTALLER_SMALL_FONT, .fontSize = INSTALLER_SMALL_SIZE,
-                           .textColor = {100, 100, 106, 255}});
-    }
-}
-
 static void network_preview(void)
 {
-    const Clay_String networks[] = {
-        CLAY_STRING(L_NETWORK_ONE), CLAY_STRING(L_NETWORK_TWO), CLAY_STRING(L_NETWORK_THREE),
-        CLAY_STRING(L_NETWORK_FOUR), CLAY_STRING(L_NETWORK_FIVE),
-    };
     CLAY(CLAY_ID("NetworkArea"), {
         .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0)},
-                   .padding = {.top = 20, .bottom = 20},
-                   .childAlignment = {CLAY_ALIGN_X_CENTER, CLAY_ALIGN_Y_CENTER}},
+                   .padding = {.top = 30}, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 12},
     }) {
-        CLAY(CLAY_ID("NetworkPanel"), {
-            .layout = {.sizing = {CLAY_SIZING_GROW(0, 850), CLAY_SIZING_FIT(0)},
-                       .padding = CLAY_PADDING_ALL(16), .childGap = 18},
-            .backgroundColor = {217, 217, 217, 255}, .cornerRadius = CLAY_CORNER_RADIUS(16),
-        }) {
-            CLAY_AUTO_ID({
-                .layout = {.sizing = {CLAY_SIZING_PERCENT(0.35), CLAY_SIZING_GROW(0)},
-                           .padding = CLAY_PADDING_ALL(12), .childGap = 14,
-                           .layoutDirection = CLAY_TOP_TO_BOTTOM},
-                .backgroundColor = {232, 232, 232, 255}, .cornerRadius = CLAY_CORNER_RADIUS(8),
-            }) {
-                CLAY_TEXT(CLAY_STRING(L_ACTIVE_CONNECTION), {.fontId = INSTALLER_BODY_FONT,
-                          .fontSize = INSTALLER_BODY_SIZE, .textColor = {0, 0, 0, 255}});
-                network_status(CLAY_STRING(L_ETHERNET), CLAY_STRING(L_NO_INTERNET));
-                network_status(CLAY_STRING(L_WIFI), CLAY_STRING(L_NO_WIFI));
-                CLAY_TEXT(CLAY_STRING(L_PROXY), {.fontId = INSTALLER_BODY_FONT,
-                          .fontSize = INSTALLER_BODY_SIZE, .textColor = {0, 0, 0, 255}});
-            }
-            CLAY_AUTO_ID({
-                .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIT(0)},
-                           .padding = CLAY_PADDING_ALL(12), .childGap = 5,
-                           .layoutDirection = CLAY_TOP_TO_BOTTOM},
-                .backgroundColor = {232, 232, 232, 255}, .cornerRadius = CLAY_CORNER_RADIUS(8),
-            }) {
-                CLAY_TEXT(CLAY_STRING(L_NETWORK_EXAMPLE), {.fontId = INSTALLER_SMALL_FONT,
-                          .fontSize = INSTALLER_SMALL_SIZE, .textColor = {100, 100, 106, 255}});
-                for (int i = 0; i < 5; ++i) {
-                    CLAY_AUTO_ID({
-                        .layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIT(0)},
-                                   .padding = {.left = 10, .right = 10, .top = 5, .bottom = 5}},
-                        .backgroundColor = {217, 217, 217, 255}, .cornerRadius = CLAY_CORNER_RADIUS(5),
-                    }) {
-                        CLAY_AUTO_ID({
-                            .layout = {.sizing = {CLAY_SIZING_FIXED(26), CLAY_SIZING_FIXED(28)}},
-                            .custom = {.customData = (void *)2},
-                        }) {}
-                        CLAY_AUTO_ID({.layout = {.sizing = {CLAY_SIZING_FIXED(8), CLAY_SIZING_FIXED(1)}}}) {}
-                        network_status(networks[i], CLAY_STRING(L_NETWORK_SECURED));
-                        CLAY_AUTO_ID({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIT(0)}}}) {}
-                        CLAY_AUTO_ID({
-                            .layout = {.padding = {.left = 12, .right = 12, .top = 3, .bottom = 3},
-                                       .childAlignment = {.y = CLAY_ALIGN_Y_CENTER}},
-                            .backgroundColor = {235, 235, 235, 255},
-                            .cornerRadius = CLAY_CORNER_RADIUS(6),
-                        }) {
-                            CLAY_TEXT(CLAY_STRING(L_CONNECT), {.fontId = INSTALLER_SMALL_FONT,
-                                      .fontSize = INSTALLER_SMALL_SIZE, .textColor = {100, 100, 106, 255}});
-                        }
-                    }
-                }
-            }
-        }
+        CLAY_TEXT(CLAY_STRING("HLD can be installed without an Internet connection."),
+                  {.fontId = INSTALLER_BODY_FONT, .fontSize = INSTALLER_BODY_SIZE, .textColor = {0, 0, 0, 255}});
+        CLAY_TEXT(CLAY_STRING("Configure networking in HLD after installation."),
+                  {.fontId = INSTALLER_SMALL_FONT, .fontSize = INSTALLER_SMALL_SIZE, .textColor = {101, 111, 115, 255}});
     }
 }
 
@@ -419,18 +356,22 @@ static void storage_preview(const InstallerSelections *selections, InstallerActi
         CLAY_TEXT(CLAY_STRING(L_DRIVES), {.fontId = INSTALLER_BODY_FONT, .fontSize = INSTALLER_BODY_SIZE,
                                         .textColor = {0, 0, 0, 255}});
         CLAY_AUTO_ID({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIT(0)}, .childGap = 12}}) {
-            storage_card(INSTALLER_DISK_ONE, CLAY_STRING(L_DISK_ONE), CLAY_STRING(L_DISK_ONE_DETAIL),
-                         selections->storage_highlights[0], focused);
-            storage_card(INSTALLER_DISK_TWO, CLAY_STRING(L_DISK_TWO), CLAY_STRING(L_DISK_TWO_DETAIL),
-                         selections->storage_highlights[1], focused);
+            for (int i = 0; i < selections->disk_count; ++i) {
+                Clay_String path = {.chars = selections->disks[i].path, .length = (int32_t)SDL_strlen(selections->disks[i].path)};
+                Clay_String detail = {.chars = selections->disks[i].detail, .length = (int32_t)SDL_strlen(selections->disks[i].detail)};
+                storage_card(INSTALLER_DISK_ONE + i, path, detail, selections->storage_highlights[i], focused);
+            }
+            if (!selections->disk_count) {
+                CLAY_TEXT(CLAY_STRING("No unused drives found."), {.fontId = INSTALLER_SMALL_FONT,
+                          .fontSize = INSTALLER_SMALL_SIZE, .textColor = {101, 111, 115, 255}});
+            }
         }
         CLAY_TEXT(CLAY_STRING(L_INSTALL_METHOD), {.fontId = INSTALLER_BODY_FONT, .fontSize = INSTALLER_BODY_SIZE,
                                                  .textColor = {0, 0, 0, 255}});
         CLAY_AUTO_ID({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIT(0)}, .childGap = 12}}) {
             storage_card(INSTALLER_METHOD_ERASE, CLAY_STRING(L_ERASE_DISK), CLAY_STRING(L_ERASE_DETAIL),
                          selections->storage_highlights[2], focused);
-            storage_card(INSTALLER_METHOD_MANUAL, CLAY_STRING(L_MANUAL_PARTITION), CLAY_STRING(L_MANUAL_DETAIL),
-                         selections->storage_highlights[3], focused);
+
         }
         if (selections->disk < 0 || selections->disk_method < 0) {
             CLAY_TEXT(CLAY_STRING(L_CHOOSE_DISK_METHOD), {.fontId = INSTALLER_SMALL_FONT,
@@ -528,8 +469,8 @@ static void review_item(Clay_String label, Clay_String value, Clay_String detail
 
 static void storage_review(const InstallerSelections *selections)
 {
-    Clay_String disk = selections->disk == 0 ? CLAY_STRING(L_DISK_ONE) : CLAY_STRING(L_DISK_TWO);
-    Clay_String disk_detail = selections->disk == 0 ? CLAY_STRING(L_DISK_ONE_DETAIL) : CLAY_STRING(L_DISK_TWO_DETAIL);
+    Clay_String disk = review_string(selections->disks[selections->disk].path);
+    Clay_String disk_detail = review_string(selections->disks[selections->disk].detail);
     Clay_String method = selections->disk_method == 0 ? CLAY_STRING(L_ERASE_DISK) : CLAY_STRING(L_MANUAL_PARTITION);
     Clay_String plan = selections->disk_method == 0 ? CLAY_STRING(L_REVIEW_ERASE) : CLAY_STRING(L_REVIEW_MANUAL);
     const char *region = selections->regions.selected >= 0
@@ -572,8 +513,9 @@ static Clay_RenderCommandArray installation_progress(const InstallerSelections *
                                                       InstallerAction focused, float hover,
                                                       InstallerAction pressed)
 {
-    bool complete = selections->install_progress >= 1.0f;
-    Clay_String label = complete ? CLAY_STRING(L_INSTALL_COMPLETE) : CLAY_STRING(L_INSTALLING);
+    bool complete = selections->install_state != 0;
+    Clay_String label = selections->install_state < 0 ? CLAY_STRING("Installation failed") :
+                        complete ? CLAY_STRING(L_INSTALL_COMPLETE) : CLAY_STRING(L_INSTALLING);
     Clay_String percent = {.chars = selections->install_percent,
                            .length = (int32_t)SDL_strlen(selections->install_percent)};
     Clay_BeginLayout();
@@ -606,7 +548,8 @@ static Clay_RenderCommandArray installation_progress(const InstallerSelections *
                     }) {}
                 }
             }
-            CLAY_TEXT(CLAY_STRING(L_INSTALL_PREVIEW), {.fontId = INSTALLER_SMALL_FONT,
+            Clay_String message = {.chars = selections->install_message, .length = (int32_t)SDL_strlen(selections->install_message)};
+            CLAY_TEXT(message, {.fontId = INSTALLER_SMALL_FONT,
                       .fontSize = INSTALLER_SMALL_SIZE, .textColor = {101, 111, 115, 255}});
             if (complete) {
                 CLAY_AUTO_ID({.layout = {.sizing = {CLAY_SIZING_GROW(0), CLAY_SIZING_FIT(0)},
@@ -766,7 +709,7 @@ InstallerAction installer_action_at(float x, float y, InstallerPage page, const 
              (selections->disk < 0 || selections->disk_method < 0)) ||
             (actions[i] == INSTALLER_PRIMARY && page == INSTALLER_ACCOUNT &&
              account_validate(&selections->account) != ACCOUNT_VALID) ||
-            (actions[i] == INSTALLER_PRIMARY && page == INSTALLER_PROGRESS && selections->install_progress < 1.0f) ||
+            (actions[i] == INSTALLER_PRIMARY && page == INSTALLER_PROGRESS && selections->install_state == 0) ||
             (actions[i] == INSTALLER_SECONDARY && (page == INSTALLER_WELCOME || page == INSTALLER_PROGRESS))) {
             continue;
         }

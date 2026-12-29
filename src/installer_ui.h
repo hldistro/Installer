@@ -6,6 +6,7 @@
 #include "regions.h"
 #include "globe.h"
 #include "account.h"
+#include "backend.h"
 
 typedef enum {
     INSTALLER_WELCOME,
@@ -43,6 +44,10 @@ typedef struct {
     float menu_progress;
     int selected[4];
     RegionList regions;
+    InstallDisk disks[2];
+    int disk_count;
+    int install_state;
+    char install_message[256];
     int disk;
     int disk_method;
     float storage_highlights[4];
